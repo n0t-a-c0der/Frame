@@ -100,7 +100,7 @@ const build=()=>{if(!LIST.length)return;const P=$('#phone'),w=wide(),i=S.ins;P.c
 const uncount=()=>{clearInterval(cd);S.count=0;const e=$('#fx');if(e)e.innerHTML=''};
 const free=()=>{S.busy=false;clearTimeout(busyT);const r=$('#rec');if(r)r.style.opacity=''};
 const snap=()=>{uncount();S.busy=true;const r=$('#rec');if(r)r.style.opacity=.5;clearTimeout(busyT);busyT=setTimeout(free,15000);Phone.photo()};
-window.on_shutter=()=>{const e=$('#fx');if(e)e.innerHTML='<div class="blink"></div>'};
+window.on_shutter=()=>{const e=$('#fx');if(!e)return;e.innerHTML='<div class="blink"></div>';setTimeout(()=>{if(!S.count)e.innerHTML=''},320)};
 window.on_photo=t=>{free();say(t||'Saved to your gallery')};
 const endRec=()=>{S.rec=0;clearInterval(timer)};
 window.on_video=t=>{endRec();build();say(t||'Saved to your gallery')};
