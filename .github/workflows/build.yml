@@ -1,0 +1,28 @@
+name: Build iPhone app
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project Frame.xcodeproj -scheme Frame -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee build.log
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Frame.app Payload/
+          zip -qry FRAME.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FRAME
+          path: FRAME.ipa
+      - if: failure()
+        run: grep -E "error:" build.log | sort -u || true
