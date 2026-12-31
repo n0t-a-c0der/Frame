@@ -1,14 +1,16 @@
 #!/bin/bash
 # Installs the app on a virtual phone, takes a photo and a video, and checks that both files are good.
 P=app.frame.camera
-shot() { adb exec-out screencap -p > "$1.png"; convert "$1.png" -resize 360x360\> -quality 70 "$1.jpg" 2>/dev/null; echo "SHOT $1 $(base64 -w0 "$1.jpg")"; }
+shot() { adb exec-out screencap -p > "$1.png"; convert "$1.png" -resize 760x760\> -quality 70 "$1.jpg" 2>/dev/null; echo "SHOT $1 $(base64 -w0 "$1.jpg")"; }
 finish() { adb logcat -d | grep -E "FRAME|AndroidRuntime|chromium.*(CONSOLE|rror)" | tail -60; exit "$1"; }
 command -v convert >/dev/null || sudo apt-get install -yq imagemagick >/dev/null
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; sleep 40
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null; adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install -r FRAME.apk || exit 1
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 12; shot welcome
 adb shell pm grant $P android.permission.CAMERA; adb shell pm grant $P android.permission.RECORD_AUDIO
-adb shell am force-stop $P; adb shell am start -W -a $P.PHOTO -n $P/.MainActivity; sleep 15; shot photo
+adb shell am force-stop $P; sleep 3; adb shell am start -W -a $P.PHOTO -n $P/.MainActivity; sleep 15; shot photo
 adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 8; shot taken
 adb shell am start -a $P.VIDEO -n $P/.MainActivity; sleep 8
 adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 7; shot recording

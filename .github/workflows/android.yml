@@ -21,11 +21,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.9 }
       # The same key each time lets a new version install over the old one. It is never put in the repository.
-      - uses: actions/cache@v4
+      - id: key
+        uses: actions/cache/restore@v4
         with: { path: key, key: signing-key-v1 }
       - run: |
           mkdir -p key
           [ -f key/frame.jks ] || keytool -genkeypair -keystore key/frame.jks -alias frame -storepass "$FRAME_KEY_PASSWORD" -keypass "$FRAME_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 10000 -dname CN=FRAME
+      - if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: key, key: signing-key-v1 }
       - run: gradle -p android assembleRelease --stacktrace
       - run: cp android/app/build/outputs/apk/release/app-release.apk FRAME.apk && ls -la FRAME.apk
       - name: Allow the virtual phone to run fast
