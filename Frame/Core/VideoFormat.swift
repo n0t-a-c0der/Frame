@@ -100,6 +100,38 @@ struct RecordingSettings: Codable, Equatable {
     var mono = false
 }
 
+enum CaptureMode: String, CaseIterable, Identifiable, Codable {
+    case photo = "Photo", video = "Video"
+    var id: String { rawValue }
+}
+
+enum FlashChoice: String, CaseIterable, Identifiable, Codable {
+    case off, auto, on
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+    var next: FlashChoice { self == .off ? .auto : self == .auto ? .on : .off }
+}
+
+struct PhotoSettings: Codable, Equatable {
+    /// `nil` until the person picks one.
+    var size: VideoSize?
+    var heic = true
+    var flash = FlashChoice.off
+    /// Seconds to wait before the photo.
+    var delay = 0
+
+    /// The size to use from what the camera offers: the one asked for, or else the
+    /// smallest of 12 megapixels and up, which is quick and good in low light.
+    func pick(from offered: [VideoSize]) -> VideoSize? {
+        if let size, offered.contains(size) { return size }
+        return offered.first { $0.megapixels >= 12 } ?? offered.last
+    }
+}
+
+extension VideoSize {
+    var megapixels: Int { width * height / 1_000_000 }
+}
+
 enum FocusMath {
     /// Turns a tap on the upright picture (0...1, top left origin) into sensor coordinates.
     static func sensorPoint(_ tap: CGPoint, angle: CGFloat, mirrored: Bool) -> CGPoint {

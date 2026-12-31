@@ -104,10 +104,11 @@ final class VideoRecorder {
 }
 
 enum CameraError: LocalizedError {
-    case noCamera, cannotRecord
+    case noCamera, cannotRecord, noPhoto
     var errorDescription: String? {
         switch self {
         case .noCamera: "No camera is available on this device."
+        case .noPhoto: "The photo could not be taken. Try again."
         case .cannotRecord: "The video could not be recorded. Check free storage and try again."
         }
     }

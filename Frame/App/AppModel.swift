@@ -39,11 +39,20 @@ final class AppModel: ObservableObject {
         if let data = defaults.data(forKey: "recording"), let saved = try? JSONDecoder().decode(RecordingSettings.self, from: data) {
             camera.apply(saved)
         }
+        var photo = PhotoSettings()
+        if let data = defaults.data(forKey: "photo"), let saved = try? JSONDecoder().decode(PhotoSettings.self, from: data) { photo = saved }
+        camera.restore(mode: CaptureMode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .photo, photo: photo)
         camera.detector.onSignals = { [weak self] signals in
             MainActor.assumeIsolated { self?.receive(signals) }
         }
         camera.$settings.dropFirst().removeDuplicates()
             .sink { [weak self] new in self?.defaults.set(try? JSONEncoder().encode(new), forKey: "recording") }
+            .store(in: &watching)
+        camera.$photo.dropFirst().removeDuplicates()
+            .sink { [weak self] new in self?.defaults.set(try? JSONEncoder().encode(new), forKey: "photo") }
+            .store(in: &watching)
+        camera.$mode.dropFirst().removeDuplicates()
+            .sink { [weak self] new in self?.defaults.set(new.rawValue, forKey: "mode") }
             .store(in: &watching)
         camera.$isRecording.dropFirst().removeDuplicates()
             .sink { recording in

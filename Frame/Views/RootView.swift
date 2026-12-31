@@ -33,11 +33,11 @@ struct WelcomeView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 VStack(alignment: .leading, spacing: 10) {
                     Text("FRAME").font(.system(size: 44, weight: .black)).fontWidth(.expanded)
-                    Text("See the composition while you film.").font(.title3)
+                    Text("See the composition while you shoot.").font(.title3)
                 }
                 VStack(alignment: .leading, spacing: 14) {
-                    Label("The camera shows your shot with a composition frame on top.", systemImage: "camera.fill")
-                    Label("The microphone records sound with your video.", systemImage: "mic.fill")
+                    Label("The camera shows your photo or video with a composition frame on top.", systemImage: "camera.fill")
+                    Label("The microphone records sound with your videos.", systemImage: "mic.fill")
                     Label("Scenes are detected on this iPhone. Nothing is uploaded.", systemImage: "lock.fill")
                 }
                 .foregroundStyle(.white.opacity(0.75))

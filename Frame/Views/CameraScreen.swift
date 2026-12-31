@@ -14,6 +14,7 @@ struct CameraScreen: View {
     @State private var showLibrary = false
     @State private var focusMark: CGPoint?
     @State private var zoomStart: CGFloat?
+    @State private var blink = false
 
     var body: some View {
         GeometryReader { geo in
@@ -25,14 +26,19 @@ struct CameraScreen: View {
         }
         .sheet(isPresented: $showFormat) { FormatSheet() }
         .sheet(isPresented: $showLibrary) { LibraryView() }
-        .sheet(isPresented: Binding(get: { camera.unsavedVideo != nil }, set: { if !$0 { camera.unsavedVideo = nil } })) {
-            UnsavedVideoView()
+        .sheet(isPresented: Binding(get: { camera.unsavedFile != nil }, set: { if !$0 { camera.unsavedFile = nil } })) {
+            UnsavedShotView()
         }
         .onAppear { if model.levelOn { level.start() } }
         .onDisappear { level.stop() }
         .onChange(of: model.levelOn) { _, on in on ? level.start() : level.stop() }
         .sensoryFeedback(.impact, trigger: camera.isRecording)
         .sensoryFeedback(.selection, trigger: model.frame)
+        .sensoryFeedback(.impact, trigger: camera.shutterCount)
+        .onChange(of: camera.shutterCount) { _, _ in
+            blink = true
+            withAnimation(.easeOut(duration: 0.25)) { blink = false }
+        }
     }
 
     // MARK: - Picture and frame
@@ -42,6 +48,7 @@ struct CameraScreen: View {
             let picture = fit(camera.pictureSize, in: geo.size)
             ZStack {
                 PreviewView(camera: camera)
+                Color.black.opacity(blink ? 1 : 0).allowsHitTesting(false)
                 if model.showFrame {
                     FrameLines(frame: model.frame, flip: model.flip)
                         .opacity(model.lineOpacity)
@@ -49,6 +56,10 @@ struct CameraScreen: View {
                 }
                 if model.showFrame, model.guideOn, let guide = guide(picture) { GuideMarks(guide: guide) }
                 if model.levelOn, let lean = level.lean { LevelLine(lean: lean) }
+                if let left = camera.countdown {
+                    Text("\(left)").font(.system(size: 120, weight: .bold)).monospacedDigit()
+                        .shadow(color: .black.opacity(0.5), radius: 8).allowsHitTesting(false)
+                }
                 if let focusMark {
                     RoundedRectangle(cornerRadius: 6).stroke(.white, lineWidth: 1.5)
                         .frame(width: 72, height: 72).position(focusMark).allowsHitTesting(false)
@@ -95,7 +106,7 @@ struct CameraScreen: View {
             MessageLine()
             Spacer(minLength: 0)
             if let panel { panelView(panel) }
-            lensRow
+            captureRow
             HStack {
                 sideButtons
                 Spacer()
@@ -115,6 +126,7 @@ struct CameraScreen: View {
                 MessageLine()
                 Spacer(minLength: 0)
                 if let panel { panelView(panel).frame(maxWidth: 560) }
+                captureRow.frame(maxWidth: 560)
             }
             VStack(spacing: 12) {
                 HStack(spacing: 12) { libraryButton; flipCameraButton }
@@ -135,7 +147,7 @@ struct CameraScreen: View {
                 Spacer(minLength: 0)
                 if let start = camera.recordingStart { RecordingClock(start: start) }
                 Spacer(minLength: 0)
-
+                if camera.mode == .photo, camera.hasFlash { flashButton }
                 GlassIconButton(symbol: model.showFrame ? "viewfinder" : "viewfinder.circle",
                                 label: model.showFrame ? "Hide frame" : "Show frame", size: 44) { model.showFrame.toggle() }
                     .opacity(model.showFrame ? 1 : 0.55)
@@ -143,11 +155,52 @@ struct CameraScreen: View {
         }
     }
 
+    /// Photo or Video, next to the lenses.
+    @ViewBuilder private var captureRow: some View {
+        if !camera.isRecording {
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    ForEach(CaptureMode.allCases) { m in
+                        let on = camera.mode == m
+                        Button { camera.setMode(m) } label: {
+                            Text(m.rawValue).font(.footnote.weight(.semibold))
+                                .foregroundStyle(on ? .black : .white)
+                                .frame(width: 60, height: 36)
+                                .background(on ? Color.white : .clear, in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .padding(4)
+                .glass(Capsule())
+                Spacer(minLength: 0)
+                lensRow
+            }
+        }
+    }
+
+    private var flashButton: some View {
+        let flash = camera.photo.flash
+        return GlassIconButton(symbol: flash == .off ? "bolt.slash" : flash == .auto ? "bolt.badge.automatic" : "bolt.fill",
+                               label: "Flash \(flash.name)", size: 44) {
+            var p = camera.photo
+            p.flash = flash.next
+            camera.apply(p)
+        }
+    }
+
+    /// Photo size, or video resolution and frame rate.
+    private var formatText: String {
+        if camera.mode == .video { return "\(camera.settings.size.name) \(camera.settings.fps)" }
+        return camera.photo.pick(from: camera.photoSizes).map { "\($0.megapixels) MP" } ?? "Photo"
+    }
+
     private var formatButton: some View {
         Button { showFormat = true } label: {
             HStack(spacing: 6) {
-                Text(camera.settings.size.name).fontWeight(.semibold)
-                Text("\(camera.settings.fps)").fontWeight(.semibold)
+                Text(formatText).fontWeight(.semibold)
                 Text(camera.settings.aspect.name).foregroundStyle(.white.opacity(0.7))
             }
             .font(.subheadline.monospacedDigit())
@@ -157,8 +210,8 @@ struct CameraScreen: View {
         }
         .buttonStyle(.plain)
         .glass(Capsule(), interactive: true)
-        .accessibilityLabel("Video format")
-        .accessibilityValue("\(camera.settings.size.name), \(camera.settings.fps) frames per second, \(camera.settings.aspect.name)")
+        .accessibilityLabel("\(camera.mode.rawValue) settings")
+        .accessibilityValue("\(formatText), \(camera.settings.aspect.name)")
     }
 
     private var sideButtons: some View {
@@ -228,21 +281,21 @@ struct RecordButton: View {
     @EnvironmentObject private var camera: CameraEngine
 
     var body: some View {
-        Button { camera.toggleRecording() } label: {
+        Button { camera.pressShutter() } label: {
             ZStack {
                 Circle().stroke(.white, lineWidth: 4)
                 RoundedRectangle(cornerRadius: camera.isRecording ? 7 : 29, style: .continuous)
                     .fill(.white)
                     .frame(width: camera.isRecording ? 30 : 58, height: camera.isRecording ? 30 : 58)
-                if camera.isSaving { ProgressView().tint(.black) }
+                if camera.isSaving || camera.isTakingPhoto { ProgressView().tint(.black) }
             }
             .frame(width: 72, height: 72)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .disabled(camera.isSaving)
+        .disabled(camera.isSaving || camera.isTakingPhoto)
         .animation(.snappy, value: camera.isRecording)
-        .accessibilityLabel(camera.isRecording ? "Stop recording" : "Record")
+        .accessibilityLabel(camera.mode == .photo ? (camera.countdown == nil ? "Take photo" : "Cancel timer") : camera.isRecording ? "Stop recording" : "Record")
     }
 }
 
@@ -321,14 +374,14 @@ struct LevelLine: View {
     }
 }
 
-/// Shown when Photos access is refused, so the take is never lost.
-struct UnsavedVideoView: View {
+/// Shown when Photos access is refused, so the shot is never lost.
+struct UnsavedShotView: View {
     @EnvironmentObject private var camera: CameraEngine
 
     var body: some View {
         VStack(spacing: 20) {
-            NoticeView(title: "Save your video", text: "FRAME cannot add to Photos. Save this take somewhere else, or allow Photos access in Settings.")
-            if let url = camera.unsavedVideo {
+            NoticeView(title: "Save your shot", text: "FRAME could not add this to Photos. Save it somewhere else, or allow Photos access in Settings.")
+            if let url = camera.unsavedFile {
                 ShareLink(item: url) {
                     Text("Save or share").font(.headline).foregroundStyle(.black)
                         .padding(.horizontal, 28).frame(minHeight: 50).background(.white, in: Capsule())

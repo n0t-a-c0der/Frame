@@ -103,7 +103,7 @@ struct LightPanel: View {
             NDDial(stops: Binding(get: { camera.ndStops }, set: { camera.setND($0) }))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(ExposureMode.allCases) { m in
+                    ForEach(ExposureMode.allCases.filter { $0 != .film || camera.mode == .video }) { m in
                         Chip(title: m.rawValue, selected: camera.exposureMode == m) { camera.setExposureMode(m) }
                     }
                     Divider().frame(height: 22)

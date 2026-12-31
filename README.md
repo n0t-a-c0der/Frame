@@ -1,6 +1,6 @@
 # FRAME
 
-A black and white iPhone camera that shows composition frames while you film. iOS 17 or later. Liquid Glass appears on iOS 26 and later; older versions get a frosted look.
+A black and white iPhone camera that shows composition frames while you take photos and videos. iOS 17 or later. Liquid Glass appears on iOS 26 and later; older versions get a frosted look.
 
 ## Install from a Windows PC
 
@@ -21,7 +21,7 @@ Open `Frame.xcodeproj` in Xcode 26 or later. Under **Signing & Capabilities**, c
 | Folder | What it does |
 | --- | --- |
 | `Frame/Core` | Frame geometry, scene suggestions, ND maths, sample pictures |
-| `Frame/Camera` | Camera, recording, scene detection |
+| `Frame/Camera` | Camera, photos, video, scene detection |
 | `Frame/Views` | Screens and controls |
 
 To add a frame: add a case to `FrameID`, its text to `Composition.all`, its lines to `GeometryBuilder.raw`, a picture to `SampleArt.draw`, and the scenes that suggest it to `SceneKind.frames`.
