@@ -102,7 +102,7 @@ struct CameraScreen: View {
 
     private var tallControls: some View {
         VStack(spacing: 12) {
-            topBar
+            topBar()
             MessageLine()
             Spacer(minLength: 0)
             if let panel { panelView(panel) }
@@ -122,11 +122,10 @@ struct CameraScreen: View {
     private var wideControls: some View {
         HStack(spacing: 16) {
             VStack(spacing: 10) {
-                topBar
+                topBar(withModes: true)
                 MessageLine()
                 Spacer(minLength: 0)
                 if let panel { panelView(panel).frame(maxWidth: 560) }
-                captureRow.frame(maxWidth: 560)
             }
             VStack(spacing: 12) {
                 HStack(spacing: 12) { libraryButton; flipCameraButton }
@@ -140,10 +139,16 @@ struct CameraScreen: View {
         .padding(.vertical, 12)
     }
 
-    private var topBar: some View {
+    /// Held sideways there is no room above the shutter, so the mode and lenses sit up here.
+    private func topBar(withModes: Bool = false) -> some View {
         GlassGroup {
             HStack(spacing: 10) {
                 if !camera.isRecording { formatButton }
+                if withModes, !camera.isRecording {
+                    Spacer(minLength: 0)
+                    modePicker
+                    lensRow
+                }
                 Spacer(minLength: 0)
                 if let start = camera.recordingStart { RecordingClock(start: start) }
                 Spacer(minLength: 0)
@@ -159,26 +164,30 @@ struct CameraScreen: View {
     @ViewBuilder private var captureRow: some View {
         if !camera.isRecording {
             HStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    ForEach(CaptureMode.allCases) { m in
-                        let on = camera.mode == m
-                        Button { camera.setMode(m) } label: {
-                            Text(m.rawValue).font(.footnote.weight(.semibold))
-                                .foregroundStyle(on ? .black : .white)
-                                .frame(width: 60, height: 36)
-                                .background(on ? Color.white : .clear, in: Capsule())
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }
-                .padding(4)
-                .glass(Capsule())
+                modePicker
                 Spacer(minLength: 0)
                 lensRow
             }
         }
+    }
+
+    private var modePicker: some View {
+        HStack(spacing: 4) {
+            ForEach(CaptureMode.allCases) { m in
+                let on = camera.mode == m
+                Button { camera.setMode(m) } label: {
+                    Text(m.rawValue).font(.footnote.weight(.semibold))
+                        .foregroundStyle(on ? .black : .white)
+                        .frame(width: 60, height: 36)
+                        .background(on ? Color.white : .clear, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .glass(Capsule())
     }
 
     private var flashButton: some View {
