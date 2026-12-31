@@ -1,6 +1,7 @@
 name: Build iPhone app
 on:
   push:
+    paths: ['Frame/**', 'Frame.xcodeproj/**', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: read

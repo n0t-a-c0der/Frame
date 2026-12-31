@@ -1,0 +1,8 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="photo" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/photo">
+        <intent android:action="app.frame.camera.PHOTO" android:targetPackage="app.frame.camera" android:targetClass="app.frame.camera.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="video" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/video">
+        <intent android:action="app.frame.camera.VIDEO" android:targetPackage="app.frame.camera" android:targetClass="app.frame.camera.MainActivity" />
+    </shortcut>
+</shortcuts>
